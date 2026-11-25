@@ -313,3 +313,66 @@
             const localVotes = JSON.parse(localStorage.getItem("goida_votes") || "[]");
             localVotes.push({ voter: currentUser, nomination: nominationTitle, candidate: chosenMember });
             localStorage.setItem("goida_votes", JSON.stringify(localVotes));
+        }
+
+        currentIndex++;
+        renderQuestion();
+    }
+
+    function skipQuestion() {
+        currentIndex++;
+        renderQuestion();
+    }
+
+    async function showResults() {
+        document.getElementById("screen-login").classList.add("hidden");
+        document.getElementById("screen-quiz").classList.add("hidden");
+        document.getElementById("screen-results").classList.remove("hidden");
+
+        const resultsList = document.getElementById("results-list");
+        resultsList.innerHTML = "Загрузка результатов...";
+
+        let allVotes = [];
+        if (supabaseClient) {
+            const { data } = await supabaseClient.from('votes').select('*');
+            allVotes = data || [];
+        } else {
+            allVotes = JSON.parse(localStorage.getItem("goida_votes") || "[]");
+            document.getElementById("results-subtitle").textContent = "Локальный режим";
+        }
+
+        resultsList.innerHTML = "";
+
+        NOMINATIONS.forEach(nom => {
+            const nomVotes = allVotes.filter(v => v.nomination === nom.title);
+            const counts = {};
+            nomVotes.forEach(v => {
+                counts[v.candidate] = (counts[v.candidate] || 0) + 1;
+            });
+
+            let winner = "Пока нет голосов";
+            let maxVotes = 0;
+            for (const [person, count] of Object.entries(counts)) {
+                if (count > maxVotes) {
+                    maxVotes = count;
+                    winner = person;
+                } else if (count === maxVotes && maxVotes > 0) {
+                    winner += `, ${person}`;
+                }
+            }
+
+            const item = document.createElement("div");
+            item.className = "result-item";
+            item.innerHTML = `
+                <div>
+                    <div class="result-nomination">${nom.emoji} ${nom.title}</div>
+                    <div class="result-winner">${winner}</div>
+                </div>
+                <div class="result-votes">${maxVotes} гол.</div>
+            `;
+            resultsList.appendChild(item);
+        });
+    }
+</script>
+</body>
+</html>
