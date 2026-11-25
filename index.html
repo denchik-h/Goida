@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Премия Атемарского зоопарка (Goida)</title>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #ff3366 0%, #ff6b35 50%, #7b2cbf 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-dark: #1a1a2e;
+            --accent: #ff3366;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            color: var(--text-dark);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card-bg);
+            border-radius: 28px;
+            padding: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #ffe5ec;
+            color: var(--accent);
+            font-weight: 800;
+            font-size: 12px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 900;
+            line-height: 1.2;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 15px;
+            margin-bottom: 24px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #eee;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--bg-gradient);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-emoji {
+            font-size: 56px;
+            margin: 10px 0;
+            display: block;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .question-title {
+            font-size: 26px;
+            font-weight: 900;
+            margin-bottom: 24px;
+            color: #111;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .btn-option {
+            background: #f4f4f8;
+            border: 2px solid transparent;
+            border-radius: 18px;
+            padding: 16px 10px;
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-option:hover {
+            background: #ececf5;
+        }
+
+        .btn-option:active {
+            transform: scale(0.95);
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 18px;
+            padding: 16px;
+            font-size: 17px;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 10px;
+            box-shadow: 0 8px 20px rgba(255, 51, 102, 0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: none;
+            color: #888;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 12px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .result-item {
+            background: #f8f9fa;
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 10px;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-nomination {
+            font-size: 14px;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .result-winner {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .result-votes {
+            background: #ffe5ec;
+            color: var(--accent);
+            font-weight: 800;
+            font-size: 13px;
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="badge">🔥 Атемарский зоопарк • Goida</div>
+
+    <!-- ЭКРАН 1: ВЫБОР СЕБЯ -->
+    <div id="screen-login">
+        <h1>Кто ты из легенд?</h1>
+        <p class="subtitle">Выбери свое имя, чтобы начать голосование</p>
+        <div class="grid" id="login-grid"></div>
+        <button class="btn-secondary" onclick="showResults()">Посмотреть текущие итоги 👀</button>
+    </div>
+
+    <!-- ЭКРАН 2: ГОЛОСОВАНИЕ -->
+    <div id="screen-quiz" class="hidden">
+        <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+        <div style="font-size: 13px; color: #888; font-weight: 700;" id="step-counter">Номинация 1 из 10</div>
+        <span class="question-emoji" id="q-emoji">🤡</span>
+        <div class="question-title" id="q-title">Фрик года</div>
+        <div class="grid" id="options-grid"></div>
+        <button class="btn-secondary" onclick="skipQuestion()">Пропустить номинацию →</button>
+    </div>
+
+    <!-- ЭКРАН 3: ФИНИШ И РЕЗУЛЬТАТЫ -->
+    <div id="screen-results" class="hidden">
+        <h1>Итоги Премии 🏆</h1>
+        <p class="subtitle" id="results-subtitle">Голоса всех участников</p>
+        <div id="results-list" style="max-height: 55vh; overflow-y: auto; padding-right: 4px;"></div>
+        <button class="btn-primary" onclick="location.reload()">На главную</button>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // НАСТРОЙКИ БАЗЫ ДАННЫХ (SUPABASE)
+    // Вставь сюда свои данные, чтобы голоса друзей сохранялись в облаке!
+    // Если оставить пустыми — сайт будет работать локально в одном браузере.
+    // ==========================================
+    const SUPABASE_URL = "https://wnhaoeguokzzomdkyzzj.supabase.co"; 
+    const SUPABASE_KEY = "sb_publishable_0CBTzcYahRZEWzLG39y_nw_bYBUFMtg"; 
+
+    let supabaseClient = null;
+    if (SUPABASE_URL && SUPABASE_KEY) {
+        supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+
+    // УЧАСТНИКИ И НОМИНАЦИИ
+    const MEMBERS = ["Влад", "Денис", "Даня", "Славик", "Дима", "Коля"];
+    
+    const NOMINATIONS = [
+        { id: 1, title: "Фрик года", emoji: "🤡" },
+        { id: 2, title: "Воздухан года", emoji: "💨" },
+        { id: 3, title: "Легенда года", emoji: "👑" },
+        { id: 4, title: "Роблоксер года", emoji: "🧱" },
+        { id: 5, title: "Бравл старсер года", emoji: "🌵" },
+        { id: 6, title: "Майнкрафтер года", emoji: "⛏️" },
+        { id: 7, title: "Танкист года", emoji: "🚜" },
+        { id: 8, title: "Завоз года", emoji: "🚚" },
+        { id: 9, title: "Событие года", emoji: "💥" },
+        { id: 10, title: "Футболист года", emoji: "⚽" }
+    ];
+
+    let currentUser = "";
+    let currentIndex = 0;
+
+    // Инициализация экрана входа
+    const loginGrid = document.getElementById("login-grid");
+    MEMBERS.forEach(name => {
+        const btn = document.createElement("button");
+        btn.className = "btn-option";
+        btn.textContent = name;
+        btn.onclick = () => startQuiz(name);
+        loginGrid.appendChild(btn);
+    });
+
+    function startQuiz(userName) {
+        currentUser = userName;
+        currentIndex = 0;
+        document.getElementById("screen-login").classList.add("hidden");
+        document.getElementById("screen-quiz").classList.remove("hidden");
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        if (currentIndex >= NOMINATIONS.length) {
+            showResults();
+            return;
+        }
+
+        const nom = NOMINATIONS[currentIndex];
+        document.getElementById("step-counter").textContent = `Номинация ${currentIndex + 1} из ${NOMINATIONS.length}`;
+        document.getElementById("progress").style.width = `${((currentIndex) / NOMINATIONS.length) * 100}%`;
+        document.getElementById("q-emoji").textContent = nom.emoji;
+        document.getElementById("q-title").textContent = nom.title;
+
+        const optionsGrid = document.getElementById("options-grid");
+        optionsGrid.innerHTML = "";
+
+        MEMBERS.forEach(member => {
+            const btn = document.createElement("button");
+            btn.className = "btn-option";
+            btn.textContent = member;
+            btn.onclick = () => submitVote(nom.title, member);
+            optionsGrid.appendChild(btn);
+        });
+    }
+
+    async function submitVote(nominationTitle, chosenMember) {
+        // Сохраняем голос
+        if (supabaseClient) {
+            await supabaseClient.from('votes').insert([
+                { voter: currentUser, nomination: nominationTitle, candidate: chosenMember }
+            ]);
+        } else {
+            // Локальное сохранение (если база еще не подключена)
+            const localVotes = JSON.parse(localStorage.getItem("goida_votes") || "[]");
+            localVotes.push({ voter: currentUser, nomination: nominationTitle, candidate: chosenMember });
+            localStorage.setItem("goida_votes", JSON.stringify(localVotes));
