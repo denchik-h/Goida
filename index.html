@@ -241,7 +241,7 @@
         { title: "Майнкрафтер года", emoji: "⛏️" },
         { title: "Танкист года", emoji: "🚜" },
         { title: "Завоз года", emoji: "🚚" },
-        { title: "Событие года", emoji: "💥" },
+        { title: "Событие года", emoji: "💥", options: [" Футбольный чемпионат", "Большой обход Атемара", "Игрища у Николая", "Премия Goida"] },
         { title: "Футболист года", emoji: "⚽" }
     ];
 
@@ -276,7 +276,8 @@
 
         const optionsGrid = document.getElementById("options-grid");
         optionsGrid.innerHTML = "";
-        MEMBERS.forEach(member => {
+        const choices = nom.options || MEMBERS;
+        choices.forEach(member => {
             const btn = document.createElement("button");
             btn.className = "btn-option";
             btn.textContent = member;
