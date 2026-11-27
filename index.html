@@ -236,10 +236,8 @@
 </div>
 
 <script>
-    const SUPABASE_URL = "https://wnhaoeguokzzomdkyzzj.supabase.co"; 
+    const SUPABASE_URL = "https://supabase.co"; 
     const SUPABASE_KEY = "sb_publishable_0CBTzcYahRZEWzLG39y_nw_bYBUFMtg"; 
-    
-    // ПАРОЛЬ ДЛЯ ПРОСМОТРА ИТОГОВ (можешь поменять на свой)
     const ADMIN_PASSWORD = "goida2026";
 
     const MEMBERS = ["Влад", "Денис", "Даня", "Славик", "Дима", "Коля"];
@@ -260,11 +258,11 @@
     let currentIndex = 0;
 
     const loginGrid = document.getElementById("login-grid");
-    MEMBERS.forEach(name => {
+    MEMBERS.forEach(function(name) {
         const btn = document.createElement("button");
         btn.className = "btn-option";
         btn.textContent = name;
-        btn.onclick = () => {
+        btn.onclick = function() {
             currentUser = name;
             currentIndex = 0;
             document.getElementById("screen-login").classList.add("hidden");
@@ -276,90 +274,96 @@
 
     function renderQuestion() {
         if (currentIndex >= NOMINATIONS.length) {
-            // После завершения голосования показываем экран благодарности вместо итогов
             document.getElementById("screen-quiz").classList.add("hidden");
             document.getElementById("screen-thanks").classList.remove("hidden");
             return;
         }
         const nom = NOMINATIONS[currentIndex];
-        document.getElementById("step-counter").textContent = `Номинация ${currentIndex + 1} из ${NOMINATIONS.length}`;
-        document.getElementById("progress").style.width = `${(currentIndex / NOMINATIONS.length) * 100}%`;
+        document.getElementById("step-counter").textContent = "Номинация " + (currentIndex + 1) + " из " + NOMINATIONS.length;
+        document.getElementById("progress").style.width = ((currentIndex / NOMINATIONS.length) * 100) + "%";
         document.getElementById("q-emoji").textContent = nom.emoji;
         document.getElementById("q-title").textContent = nom.title;
 
         const optionsGrid = document.getElementById("options-grid");
         optionsGrid.innerHTML = "";
         
-        // Если это номинация с людьми, исключаем текущего голосующего (нельзя голосовать за себя)
         const choices = nom.options 
             ? nom.options 
-            : MEMBERS.filter(member => member !== currentUser);
+            : MEMBERS.filter(function(member) { return member !== currentUser; });
 
-        choices.forEach(member => {
+        choices.forEach(function(member) {
             const btn = document.createElement("button");
             btn.className = "btn-option";
             btn.textContent = member;
-            btn.onclick = () => {
+            btn.onclick = function() {
                 currentIndex++;
                 renderQuestion();
-                fetch(`${SUPABASE_URL}/rest/v1/votes`, {
-method: "POST",
-headers: {
-"apikey": SUPABASE_KEY,
-"Authorization": Bearer ${SUPABASE_KEY},
-"Content-Type": "application/json",
-"Prefer": "return=minimal"
-},
-body: JSON.stringify({ voter: currentUser, nomination: nom.title, candidate: member })
-});
-};
-optionsGrid.appendChild(btn);
-});
-}
-function skipQuestion() {
-currentIndex++;
-renderQuestion();
-}
-function requestResultsAccess() {
-const entered = prompt("Введи пароль организатора для просмотра итогов:");
-if (entered === null) return; // Нажали "Отмена"
-if (entered === ADMIN_PASSWORD) {
-showResults();
-} else {
-alert("Неверный пароль! Доступ к итогам закрыт 🔒");
-}
-}
-async function showResults() {
-document.getElementById("screen-login").classList.add("hidden");
-document.getElementById("screen-quiz").classList.add("hidden");
-document.getElementById("screen-thanks").classList.add("hidden");
-document.getElementById("screen-results").classList.remove("hidden");
-const resultsList = document.getElementById("results-list");
-resultsList.innerHTML = "Загрузка результатов...";
-const res = await fetch(${SUPABASE_URL}/rest/v1/votes?select=*, {
-headers: {
-"apikey": SUPABASE_KEY,
-"Authorization": Bearer ${SUPABASE_KEY}
-}
-});
-const allVotes = await res.json();
-resultsList.innerHTML = "";
-NOMINATIONS.forEach(nom => {
-const nomVotes = allVotes.filter(v => v.nomination === nom.title);
-const counts = {};
-nomVotes.forEach(v => { counts[v.candidate] = (counts[v.candidate] || 0) + 1; });
-let winner = "Пока нет голосов";
-let maxVotes = 0;
-for (const [person, count] of Object.entries(counts)) {
-if (count > maxVotes) { maxVotes = count; winner = person; }
-else if (count === maxVotes && maxVotes > 0) { winner += , ${person}; }
-}
-const item = document.createElement("div");
-item.className = "result-item";
-item.innerHTML = <div> <div class="result-nomination">${nom.emoji} ${nom.title}</div> <div class="result-winner">${winner}</div> </div> <div class="result-votes">${maxVotes} гол.</div>;
-resultsList.appendChild(item);
-});
-}
+                fetch(SUPABASE_URL + "/rest/v1/votes", {
+                    method: "POST",
+                    headers: {
+                        "apikey": SUPABASE_KEY,
+                        "Authorization": "Bearer " + SUPABASE_KEY,
+                        "Content-Type": "application/json",
+                        "Prefer": "return=minimal"
+                    },
+                    body: JSON.stringify({ voter: currentUser, nomination: nom.title, candidate: member })
+                });
+            };
+            optionsGrid.appendChild(btn);
+        });
+    }
+
+    function skipQuestion() {
+        currentIndex++;
+        renderQuestion();
+    }
+
+    function requestResultsAccess() {
+        const entered = prompt("Введи пароль организатора для просмотра итогов:");
+        if (entered === null) return;
+        if (entered === ADMIN_PASSWORD) {
+            showResults();
+        } else {
+            alert("Неверный пароль! Доступ к итогам закрыт 🔒");
+        }
+    }
+
+    async function showResults() {
+        document.getElementById("screen-login").classList.add("hidden");
+        document.getElementById("screen-quiz").classList.add("hidden");
+        document.getElementById("screen-thanks").classList.add("hidden");
+        document.getElementById("screen-results").classList.remove("hidden");
+
+        const resultsList = document.getElementById("results-list");
+        resultsList.innerHTML = "Загрузка результатов...";
+
+        const res = await fetch(SUPABASE_URL + "/rest/v1/votes?select=*", {
+            headers: {
+                "apikey": SUPABASE_KEY,
+                "Authorization": "Bearer " + SUPABASE_KEY
+            }
+        });
+        const allVotes = await res.json();
+
+        resultsList.innerHTML = "";
+        NOMINATIONS.forEach(function(nom) {
+            const nomVotes = allVotes.filter(function(v) { return v.nomination === nom.title; });
+            const counts = {};
+            nomVotes.forEach(function(v) { counts[v.candidate] = (counts[v.candidate] || 0) + 1; });
+
+            let winner = "Пока нет голосов";
+            let maxVotes = 0;
+            for (const [person, count] of Object.entries(counts)) {
+                if (count > maxVotes) { maxVotes = count; winner = person; }
+                else if (count === maxVotes && maxVotes > 0) { winner += ", " + person; }
+            }
+
+            const item = document.createElement("div");
+            item.className = "result-item";
+            item.innerHTML = '<div><div class="result-nomination">' + nom.emoji + ' ' + nom.title + '</div><div class="result-winner">' + winner + '</div></div><div class="result-votes">' + maxVotes + ' гол.</div>';
+            resultsList.appendChild(item);
+        });
+    }
 </script>
 </body>
 </html>
