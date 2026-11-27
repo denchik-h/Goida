@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Премия Атемарского зоопарка (Goida)</title>
-    <script src="https://jsdelivr.net"></script>
     <style>
         :root {
             --bg-gradient: linear-gradient(135deg, #ff3366 0%, #ff6b35 50%, #7b2cbf 100%);
@@ -205,7 +204,7 @@
         <h1>Кто ты из легенд?</h1>
         <p class="subtitle">Выбери свое имя, чтобы начать голосование</p>
         <div class="grid" id="login-grid"></div>
-        <button class="btn-secondary" onclick="showResults()">Посмотреть текущие итоги 👀</button>
+        <button class="btn-secondary" onclick="requestResultsAccess()">Посмотреть текущие итоги 👀</button>
     </div>
 
     <!-- ЭКРАН 2: ГОЛОСОВАНИЕ -->
@@ -218,7 +217,16 @@
         <button class="btn-secondary" onclick="skipQuestion()">Пропустить номинацию →</button>
     </div>
 
-    <!-- ЭКРАН 3: ФИНИШ И РЕЗУЛЬТАТЫ -->
+    <!-- ЭКРАН 3: ГОЛОСОВАНИЕ ЗАВЕРШЕНО (БЕЗ ПАРОЛЯ) -->
+    <div id="screen-thanks" class="hidden">
+        <span class="question-emoji">🎉</span>
+        <h1>Голос принят!</h1>
+        <p class="subtitle">Спасибо за участие в премии Атемарского зоопарка. Результаты скрыты до подведения итогов.</p>
+        <button class="btn-primary" onclick="location.reload()">На главную</button>
+        <button class="btn-secondary" onclick="requestResultsAccess()">Открыть итоги (для админа) 🔒</button>
+    </div>
+
+    <!-- ЭКРАН 4: РЕЗУЛЬТАТЫ -->
     <div id="screen-results" class="hidden">
         <h1>Итоги Премии 🏆</h1>
         <p class="subtitle" id="results-subtitle">Голоса всех участников</p>
@@ -227,9 +235,12 @@
     </div>
 </div>
 
-        <script>
+<script>
     const SUPABASE_URL = "https://wnhaoeguokzzomdkyzzj.supabase.co"; 
     const SUPABASE_KEY = "sb_publishable_0CBTzcYahRZEWzLG39y_nw_bYBUFMtg"; 
+    
+    // ПАРОЛЬ ДЛЯ ПРОСМОТРА ИТОГОВ (можешь поменять на свой)
+    const ADMIN_PASSWORD = "goida2026";
 
     const MEMBERS = ["Влад", "Денис", "Даня", "Славик", "Дима", "Коля"];
     const NOMINATIONS = [
@@ -241,7 +252,7 @@
         { title: "Майнкрафтер года", emoji: "⛏️" },
         { title: "Танкист года", emoji: "🚜" },
         { title: "Завоз года", emoji: "🚚" },
-        { title: "Событие года", emoji: "💥", options: [" Футбольный чемпионат", "Большой обход Атемара", "Игрища у Николая", "Премия Goida"] },
+        { title: "Событие года", emoji: "💥", options: ["Футбольный чемпионат", "Большой обход Атемара", "Игрища у Николая", "Премия Goida"] },
         { title: "Футболист года", emoji: "⚽" }
     ];
 
@@ -265,7 +276,9 @@
 
     function renderQuestion() {
         if (currentIndex >= NOMINATIONS.length) {
-            showResults();
+            // После завершения голосования показываем экран благодарности вместо итогов
+            document.getElementById("screen-quiz").classList.add("hidden");
+            document.getElementById("screen-thanks").classList.remove("hidden");
             return;
         }
         const nom = NOMINATIONS[currentIndex];
@@ -276,7 +289,12 @@
 
         const optionsGrid = document.getElementById("options-grid");
         optionsGrid.innerHTML = "";
-        const choices = nom.options || MEMBERS;
+        
+        // Если это номинация с людьми, исключаем текущего голосующего (нельзя голосовать за себя)
+        const choices = nom.options 
+            ? nom.options 
+            : MEMBERS.filter(member => member !== currentUser);
+
         choices.forEach(member => {
             const btn = document.createElement("button");
             btn.className = "btn-option";
@@ -285,66 +303,60 @@
                 currentIndex++;
                 renderQuestion();
                 fetch(`${SUPABASE_URL}/rest/v1/votes`, {
-                    method: "POST",
-                    headers: {
-                        "apikey": SUPABASE_KEY,
-                        "Authorization": `Bearer ${SUPABASE_KEY}`,
-                        "Content-Type": "application/json",
-                        "Prefer": "return=minimal"
-                    },
-                    body: JSON.stringify({ voter: currentUser, nomination: nom.title, candidate: member })
-                });
-            };
-            optionsGrid.appendChild(btn);
-        });
-    }
-
-    function skipQuestion() {
-        currentIndex++;
-        renderQuestion();
-    }
-
-    async function showResults() {
-        document.getElementById("screen-login").classList.add("hidden");
-        document.getElementById("screen-quiz").classList.add("hidden");
-        document.getElementById("screen-results").classList.remove("hidden");
-
-        const resultsList = document.getElementById("results-list");
-        resultsList.innerHTML = "Загрузка результатов...";
-
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/votes?select=*`, {
-            headers: {
-                "apikey": SUPABASE_KEY,
-                "Authorization": `Bearer ${SUPABASE_KEY}`
-            }
-        });
-        const allVotes = await res.json();
-
-        resultsList.innerHTML = "";
-        NOMINATIONS.forEach(nom => {
-            const nomVotes = allVotes.filter(v => v.nomination === nom.title);
-            const counts = {};
-            nomVotes.forEach(v => { counts[v.candidate] = (counts[v.candidate] || 0) + 1; });
-
-            let winner = "Пока нет голосов";
-            let maxVotes = 0;
-            for (const [person, count] of Object.entries(counts)) {
-                if (count > maxVotes) { maxVotes = count; winner = person; }
-                else if (count === maxVotes && maxVotes > 0) { winner += `, ${person}`; }
-            }
-
-            const item = document.createElement("div");
-            item.className = "result-item";
-            item.innerHTML = `
-                <div>
-                    <div class="result-nomination">${nom.emoji} ${nom.title}</div>
-                    <div class="result-winner">${winner}</div>
-                </div>
-                <div class="result-votes">${maxVotes} гол.</div>
-            `;
-            resultsList.appendChild(item);
-        });
-    }
-</script>
-</body>
-</html>
+method: "POST",
+headers: {
+"apikey": SUPABASE_KEY,
+"Authorization": Bearer ${SUPABASE_KEY},
+"Content-Type": "application/json",
+"Prefer": "return=minimal"
+},
+body: JSON.stringify({ voter: currentUser, nomination: nom.title, candidate: member })
+});
+};
+optionsGrid.appendChild(btn);
+});
+}
+function skipQuestion() {
+currentIndex++;
+renderQuestion();
+}
+function requestResultsAccess() {
+const entered = prompt("Введи пароль организатора для просмотра итогов:");
+if (entered === null) return; // Нажали "Отмена"
+if (entered === ADMIN_PASSWORD) {
+showResults();
+} else {
+alert("Неверный пароль! Доступ к итогам закрыт 🔒");
+}
+}
+async function showResults() {
+document.getElementById("screen-login").classList.add("hidden");
+document.getElementById("screen-quiz").classList.add("hidden");
+document.getElementById("screen-thanks").classList.add("hidden");
+document.getElementById("screen-results").classList.remove("hidden");
+const resultsList = document.getElementById("results-list");
+resultsList.innerHTML = "Загрузка результатов...";
+const res = await fetch(${SUPABASE_URL}/rest/v1/votes?select=*, {
+headers: {
+"apikey": SUPABASE_KEY,
+"Authorization": Bearer ${SUPABASE_KEY}
+}
+});
+const allVotes = await res.json();
+resultsList.innerHTML = "";
+NOMINATIONS.forEach(nom => {
+const nomVotes = allVotes.filter(v => v.nomination === nom.title);
+const counts = {};
+nomVotes.forEach(v => { counts[v.candidate] = (counts[v.candidate] || 0) + 1; });
+let winner = "Пока нет голосов";
+let maxVotes = 0;
+for (const [person, count] of Object.entries(counts)) {
+if (count > maxVotes) { maxVotes = count; winner = person; }
+else if (count === maxVotes && maxVotes > 0) { winner += , ${person}; }
+}
+const item = document.createElement("div");
+item.className = "result-item";
+item.innerHTML = <div> <div class="result-nomination">${nom.emoji} ${nom.title}</div> <div class="result-winner">${winner}</div> </div> <div class="result-votes">${maxVotes} гол.</div>;
+resultsList.appendChild(item);
+});
+}
